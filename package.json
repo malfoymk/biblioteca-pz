@@ -1,0 +1,15 @@
+{
+  "name": "biblioteca-pz",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Biblioteca do Servidor PZ: tutoriais dos mods e coleção compartilhada de livros e revistas (site estático + função serverless + Postgres)",
+  "engines": { "node": "22.x" },
+  "scripts": {
+    "dev": "node servidor-dev.js",
+    "db:init": "node db/iniciar.js",
+    "test": "node --test teste/api.test.js"
+  },
+  "dependencies": {
+    "pg": "^8.13.0"
+  }
+}
