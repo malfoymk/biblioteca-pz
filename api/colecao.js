@@ -2,7 +2,7 @@
 // POST /api/colecao  -> { acao: "marcar" | "desmarcar", ids: [...], nome?: "..." }  (cabeçalho x-codigo = código do grupo)
 // Ler é aberto; escrever exige o código do grupo (variável COLECAO_CODIGO). Sem ela, a escrita fica desligada.
 const crypto = require("crypto");
-const { consulta } = require("../lib/db");
+const { consulta, motivoDoErro } = require("../lib/db");
 
 const ID_VALIDO = /^[A-Za-z0-9_.~:@+-]{1,100}$/;
 const MAX_IDS_POR_PEDIDO = 400;
@@ -93,6 +93,6 @@ module.exports = async function handler(req, res) {
     return responder(res, 405, { erro: "metodo" });
   } catch (e) {
     console.error("colecao:", e.message);
-    return responder(res, 500, { erro: "falha" });
+    return responder(res, 500, { erro: "falha", motivo: motivoDoErro(e) });
   }
 };

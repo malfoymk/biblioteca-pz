@@ -91,3 +91,32 @@ test("sem COLECAO_CODIGO a escrita fica desligada (503) e a leitura continua", a
     assert.equal(d.escrita, false);
   } finally { process.env.COLECAO_CODIGO = guardado; }
 });
+
+test("sem URL do banco a API diz o motivo (sem expor nada) em vez de só falhar", async () => {
+  const guardadas = { DATABASE_URL: process.env.DATABASE_URL, POSTGRES_URL: process.env.POSTGRES_URL };
+  await encerrar();
+  delete process.env.DATABASE_URL; delete process.env.POSTGRES_URL;
+  try {
+    const r = await chamar("GET");
+    assert.equal(r.status, 500);
+    assert.deepEqual(await r.json(), { erro: "falha", motivo: "sem_url" });
+  } finally {
+    for (const [k, v] of Object.entries(guardadas)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  }
+});
+
+test("variável do Neon com prefixo personalizado também é encontrada", async () => {
+  const guardada = process.env.DATABASE_URL;
+  await encerrar();
+  delete process.env.DATABASE_URL;
+  process.env.STORAGE_DATABASE_URL = guardada;
+  process.env.STORAGE_DATABASE_URL_UNPOOLED = "postgresql://nao:usar@exemplo.invalid/x";
+  try {
+    const r = await chamar("GET");
+    assert.equal(r.status, 200);
+  } finally {
+    process.env.DATABASE_URL = guardada;
+    delete process.env.STORAGE_DATABASE_URL; delete process.env.STORAGE_DATABASE_URL_UNPOOLED;
+    await encerrar();
+  }
+});
