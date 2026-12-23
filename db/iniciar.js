@@ -5,6 +5,6 @@ carregarEnv();
 const { garantirEsquema, encerrar } = require("../lib/db");
 
 garantirEsquema()
-  .then(() => console.log("Esquema aplicado (tabelas colecao e colecao_historico)."))
+  .then(() => console.log("Esquema aplicado (colecao, colecao_historico, pedidos, pedido_itens, anexos)."))
   .catch((e) => { console.error("Falhou:", e.message); process.exitCode = 1; })
   .finally(encerrar);

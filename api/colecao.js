@@ -1,49 +1,12 @@
 // GET  /api/colecao  -> { itens: { <id>: { em, por } }, escrita: boolean }
 // POST /api/colecao  -> { acao: "marcar" | "desmarcar", ids: [...], nome?: "..." }  (cabeçalho x-codigo = código do grupo)
 // Ler é aberto; escrever exige o código do grupo (variável COLECAO_CODIGO). Sem ela, a escrita fica desligada.
-const crypto = require("crypto");
 const { consulta, motivoDoErro } = require("../lib/db");
+const { responder, exigirCodigo, lerCorpo, limparTexto } = require("../lib/http");
 
 const ID_VALIDO = /^[A-Za-z0-9_.~:@+-]{1,100}$/;
 const MAX_IDS_POR_PEDIDO = 400;
 const MAX_LINHAS = 2000;
-const MAX_CORPO = 64 * 1024;
-
-const sha = (s) => crypto.createHash("sha256").update(String(s)).digest();
-function codigoConfere(enviado) {
-  const real = process.env.COLECAO_CODIGO;
-  if (!real) return false;
-  return crypto.timingSafeEqual(sha(enviado || ""), sha(real));
-}
-
-function responder(res, status, corpo) {
-  res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Cache-Control", "no-store");
-  res.end(JSON.stringify(corpo));
-}
-
-async function lerCorpo(req) {
-  if (req.body !== undefined && req.body !== null && req.body !== "") {
-    return typeof req.body === "string" ? JSON.parse(req.body) : req.body; // o Vercel já entrega parseado
-  }
-  let tamanho = 0;
-  const partes = [];
-  for await (const p of req) {
-    tamanho += p.length;
-    if (tamanho > MAX_CORPO) throw Object.assign(new Error("corpo grande"), { status: 413 });
-    partes.push(p);
-  }
-  return JSON.parse(Buffer.concat(partes).toString("utf8") || "{}");
-}
-
-function limparNome(n) {
-  if (typeof n !== "string") return null;
-  const t = n.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
-  return t || null;
-}
-
-const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
 module.exports = async function handler(req, res) {
   try {
@@ -55,11 +18,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (req.method === "POST") {
-      if (!process.env.COLECAO_CODIGO) return responder(res, 503, { erro: "escrita_desabilitada" });
-      if (!codigoConfere(req.headers["x-codigo"])) {
-        await espera(600); // freia tentativa em série
-        return responder(res, 401, { erro: "codigo_invalido" });
-      }
+      if (!(await exigirCodigo(req, res))) return;
 
       let corpo;
       try { corpo = await lerCorpo(req); } catch (e) { return responder(res, e.status || 400, { erro: "corpo_invalido" }); }
@@ -68,7 +27,7 @@ module.exports = async function handler(req, res) {
       if ((acao !== "marcar" && acao !== "desmarcar") || !ids || !ids.length || ids.length > MAX_IDS_POR_PEDIDO || !ids.every((i) => typeof i === "string" && ID_VALIDO.test(i))) {
         return responder(res, 400, { erro: "pedido_invalido" });
       }
-      const nome = limparNome(corpo.nome);
+      const nome = limparTexto(corpo.nome, 40);
 
       let resultado;
       if (acao === "marcar") {

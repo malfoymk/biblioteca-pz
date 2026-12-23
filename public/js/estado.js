@@ -245,6 +245,16 @@
     });
   };
 
+  /** Credenciais do grupo, compartilhadas com a Lista de pedidos. */
+  PZ.auth = {
+    codigo: () => codigo,
+    nome: () => nome,
+    definirNome(n) { nome = String(n || "").trim().slice(0, 40); gravarLS(LS_NOME, nome); },
+    invalidar() { codigo = ""; gravarLS(LS_CODIGO, ""); },
+    /** true se já há código salvo ou se o usuário acabou de digitar um. */
+    garantir(mensagem) { return codigo ? Promise.resolve(true) : PZ.pedirCodigo(mensagem); },
+  };
+
   PZ.store = {
     modo: () => modo,
     situacao: () => situacao,

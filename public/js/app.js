@@ -1,11 +1,11 @@
 /* Roteador (hash), navegação, tema e atalhos.
- * Rotas: #/ (tutoriais), #/tutorial/<id>/<capitulo>, #/livros, #/busca?q=...  e atalhos curtos: #livros, #ehr, #livewire, #alife.
+ * Rotas: #/ (tutoriais), #/tutorial/<id>/<capitulo>, #/livros, #/pedidos, #/busca?q=...  e atalhos curtos: #livros, #pedidos, #ehr, #livewire, #alife.
  */
 (function () {
   const main = document.getElementById("principal");
   const form = document.getElementById("form-busca");
   const campo = document.getElementById("q-global");
-  const ATALHOS = { livros: "/livros", tutoriais: "/", alife: "/tutorial/alife/sobre", ehr: "/tutorial/ehr/sobre", livewire: "/tutorial/livewire/sobre" };
+  const ATALHOS = { livros: "/livros", pedidos: "/pedidos", tutoriais: "/", alife: "/tutorial/alife/sobre", ehr: "/tutorial/ehr/sobre", livewire: "/tutorial/livewire/sobre" };
   let atual = null;
 
   function parse(rota) {
@@ -16,7 +16,10 @@
 
   function marcarNav(secao) {
     document.querySelectorAll(".nav a").forEach((a) => {
-      if (a.dataset.rota === secao) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+      if (a.dataset.rota === secao) {
+        a.setAttribute("aria-current", "page");
+        try { a.scrollIntoView({ inline: "center", block: "nearest" }); } catch (e) { /* navegador antigo */ }
+      } else a.removeAttribute("aria-current");
     });
   }
 
@@ -25,11 +28,15 @@
     document.querySelectorAll("dialog[open]").forEach((d) => d.close());
     PZ.livros.destruir();
     PZ.tutoriais.destruir();
+    PZ.pedidos.destruir();
     const [raiz, a, b] = partes;
     if (raiz === "livros") {
       marcarNav("livros");
       PZ.livros.render(main);
       document.title = "Livros e revistas · Biblioteca do Servidor PZ";
+    } else if (raiz === "pedidos") {
+      marcarNav("pedidos");
+      PZ.pedidos.render(main);
     } else if (raiz === "tutorial" && a) {
       marcarNav("tutoriais");
       PZ.tutoriais.renderLeitor(main, a, b || "sobre", q);

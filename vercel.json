@@ -3,7 +3,7 @@
   "framework": null,
   "outputDirectory": "public",
   "functions": {
-    "api/colecao.js": { "includeFiles": "db/schema.sql", "maxDuration": 10 }
+    "api/*.js": { "includeFiles": "db/schema.sql", "maxDuration": 10 }
   },
   "headers": [
     {

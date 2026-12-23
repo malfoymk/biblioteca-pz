@@ -22,11 +22,13 @@ function carregarEnv() {
   }
 }
 
+const FUNCOES = { colecao: require("./api/colecao"), pedidos: require("./api/pedidos"), anexo: require("./api/anexo") };
+
 function criarServidor() {
-  const colecao = require("./api/colecao");
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://localhost");
-    if (url.pathname === "/api/colecao") return colecao(req, res);
+    const m = url.pathname.match(/^\/api\/([a-z]+)$/);
+    if (m && Object.prototype.hasOwnProperty.call(FUNCOES, m[1])) return FUNCOES[m[1]](req, res);
     if (req.method !== "GET" && req.method !== "HEAD") { res.statusCode = 405; return res.end(); }
     let rel = decodeURIComponent(url.pathname);
     if (rel.endsWith("/")) rel += "index.html";
